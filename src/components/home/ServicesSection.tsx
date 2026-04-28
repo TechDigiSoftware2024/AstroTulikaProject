@@ -1,12 +1,11 @@
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { MessageCircle, Phone, Sparkles, Star, BookOpen, Users } from 'lucide-react';
+import { MessageCircle, Phone, Star, BookOpen, Users } from 'lucide-react';
 import { useStore } from '../../store/useStore';
 
 const services = [
   { icon: MessageCircle, title: 'Chat with Astrologer', titleHi: 'ज्योतिषी से चैट', desc: 'Get instant answers via chat', path: '/astrologers', color: 'from-primary to-secondary' },
   { icon: Phone, title: 'Talk to Astrologer', titleHi: 'ज्योतिषी से बात करें', desc: 'Voice call with experts', path: '/booking', color: 'from-secondary to-primary' },
-  { icon: Sparkles, title: 'Free Kundli', titleHi: 'मुफ्त कुंडली', desc: 'Generate your birth chart', path: '/kundli', color: 'from-accent to-gold' },
   { icon: Star, title: 'Tarot Reading', titleHi: 'टैरो रीडिंग', desc: 'Discover your destiny', path: '/tarot-reading', color: 'from-primary to-accent' },
   { icon: BookOpen, title: 'Daily Horoscope', titleHi: 'दैनिक राशिफल', desc: 'Read your daily predictions', path: '/blog', color: 'from-gold to-accent' },
   { icon: Users, title: 'Live Sessions', titleHi: 'लाइव सत्र', desc: 'Join group astrology sessions', path: '/booking', color: 'from-secondary to-primary' },

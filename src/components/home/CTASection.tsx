@@ -16,7 +16,7 @@ export default function CTASection() {
           {language === 'en' ? 'First consultation is free. Get personalized guidance today.' : 'पहला परामर्श मुफ्त है। आज ही व्यक्तिगत मार्गदर्शन प्राप्त करें।'}
         </p>
         <Button size="lg" className="gradient-gold text-accent-foreground text-base px-10 font-semibold" onClick={() => navigate('/astrologers')}>
-          {language === 'en' ? 'Get Started Free' : 'मुफ्त शुरू करें'} ✨
+          {language === 'en' ? 'Get Started ' : ' शुरू करें'} ✨
         </Button>
       </div>
     </section>
