@@ -9,6 +9,13 @@ import { useStore } from '../store/useStore';
 import PageTransition from '../components/PageTransition';
 import { supabase } from '../lib/supabaseClient';
 
+function contactEndpoint(): string {
+  const base = import.meta.env.VITE_API_URL?.replace(/\/$/, '') ?? '';
+  if (base) return `${base}/contact`;
+  if (import.meta.env.DEV) return 'http://localhost:5000/contact';
+  return '/contact';
+}
+
 export default function ContactPage() {
   const { language } = useStore();
   const [form, setForm] = useState({ name: '', email: '', phone: '', message: '' , location: ''
@@ -26,7 +33,7 @@ const handleSubmit = async (e: React.FormEvent) => {
       return;
     }
 
-    await fetch("http://localhost:5000/contact", {
+    await fetch(contactEndpoint(), {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
