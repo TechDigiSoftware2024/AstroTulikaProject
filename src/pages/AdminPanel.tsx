@@ -6,7 +6,7 @@ import { FaYoutube, FaInstagram } from "react-icons/fa";
 import { Input } from '../components/ui/Input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/Select';
 import { useVideoStore, type Video as VideoType } from '../store/videoStore';
-import { toast } from '../hook/use-toast';
+import { toast } from 'sonner';
 import PageTransition from '../components/PageTransition';
 import { useEffect } from "react";
 import { useCourseStore } from '../store/CourseStore';
@@ -70,29 +70,29 @@ const { addVideo, editVideo, videos } = useVideoStore();
   e.preventDefault();
 
   if (!title.trim() || !url.trim()) {
-    toast({ title: 'Please fill all fields', variant: 'destructive' });
+    toast.error('Please fill all fields');
     return;
   }
 
   // ✅ LIMIT CHECK (only for adding new video)
   if (!editingVideo && videos.length >= 6) {
-    toast({ title: 'Maximum 6 videos allowed', variant: 'destructive' });
+    toast.error('Maximum 6 videos allowed');
     return;
   }
 
-  const success = editingVideo
+  const result = editingVideo
     ? await editVideo(editingVideo.id, title, type, url)
     : await addVideo(title, type, url);
 
-  if (success) {
-    toast({ title: editingVideo ? 'Video updated!' : 'Video added!' });
+  if (result.ok) {
+    toast.success(editingVideo ? 'Video updated!' : 'Video added!');
     onDone();
     if (!editingVideo) {
       setTitle('');
       setUrl('');
     }
   } else {
-    toast({ title: 'Invalid YouTube URL', variant: 'destructive' });
+    toast.error(result.message || 'Could not save video');
   }
 };
 
@@ -139,7 +139,7 @@ function CourseForm({
     e.preventDefault();
 
     if (!title || !price) {
-      toast({ title: 'Fill all fields', variant: 'destructive' });
+      toast.error('Fill all fields');
       return;
     }
 
@@ -163,10 +163,10 @@ function CourseForm({
       : await addCourse(payload);
 
     if (success) {
-      toast({
-        title: editingCourse ? 'Course updated!' : 'Course added!',
-      });
+      toast.success(editingCourse ? 'Course updated!' : 'Course added!');
       onDone();
+    } else {
+      toast.error('Could not save course — check Supabase RLS / table columns');
     }
   };
 
@@ -305,7 +305,7 @@ useEffect(() => {
                         variant="ghost"
                         onClick={() => {
                           deleteVideo(video.id);
-                          toast({ title: 'Video deleted' });
+                          toast.success('Video deleted');
                         }}
                       >
                         <Trash2 className="w-4 h-4 text-destructive" />
@@ -353,7 +353,7 @@ useEffect(() => {
                     variant="ghost"
                     onClick={() => {
                       deleteCourse(course.id);
-                      toast({ title: 'Course deleted' });
+                      toast.success('Course deleted');
                     }}
                   >
                     <Trash2 className="w-4 h-4 text-destructive" />
