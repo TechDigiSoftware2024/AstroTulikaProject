@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Menu, X, MessageCircle, Globe, BookOpen } from 'lucide-react';
+import { Menu, X, MessageCircle, Globe, BookOpen, LogOut } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { useStore } from '../../store/useStore';
 import logo from '../../assets/logo.jpeg';
+import { ADMIN_AUTH_EVENT, isAdminAuthed, setAdminAuthed } from '../../lib/adminAuth';
 
 const navLinks = [
   { path: '/', labelEn: 'Home', labelHi: 'होम' },
@@ -18,13 +19,37 @@ const navLinks = [
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
+  const [adminLoggedIn, setAdminLoggedIn] = useState(false);
   const { language, setLanguage } = useStore();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    const syncAuth = () => setAdminLoggedIn(isAdminAuthed());
+    syncAuth();
+    window.addEventListener(ADMIN_AUTH_EVENT, syncAuth);
+    window.addEventListener('storage', syncAuth);
+    return () => {
+      window.removeEventListener(ADMIN_AUTH_EVENT, syncAuth);
+      window.removeEventListener('storage', syncAuth);
+    };
+  }, [location.pathname]);
 
   // 🔒 Prevent background scroll when menu open
   useEffect(() => {
     document.body.style.overflow = isOpen ? 'hidden' : 'auto';
   }, [isOpen]);
+
+  const handleAuthClick = () => {
+    if (adminLoggedIn) {
+      setAdminAuthed(false);
+      setIsOpen(false);
+      navigate('/');
+      return;
+    }
+    navigate('/admin');
+    setIsOpen(false);
+  };
 
   return (
   <nav className="sticky top-0 z-50 bg-white border-b border-gray-200 shadow-sm ">
@@ -81,11 +106,18 @@ export default function Navbar() {
             </Button>
              <Button
               size="sm"
-              className="gradient-bg text-white"
-              onClick={() => navigate('/admin')}
+              variant={adminLoggedIn ? 'outline' : 'default'}
+              className={adminLoggedIn ? '' : 'gradient-bg text-white'}
+              onClick={handleAuthClick}
             >
-              
-              {language === 'en' ? 'Login' : 'लॉगिन ('}
+              {adminLoggedIn ? (
+                <>
+                  <LogOut className="w-4 h-4 mr-1" />
+                  {language === 'en' ? 'Logout' : 'लॉगआउट'}
+                </>
+              ) : (
+                language === 'en' ? 'Login' : 'लॉगिन'
+              )}
             </Button>
           </div>
 
@@ -134,14 +166,19 @@ export default function Navbar() {
                   {language === 'en' ? 'Join Course' : 'कोर्स जॉइन'}
                 </Button>
                 <Button
-  className="w-full gradient-bg text-white"
-  onClick={() => {
-    navigate('/admin');
-    setIsOpen(false);
-  }}
->
-  {language === 'en' ? 'Login' : 'लॉगिन'}
-</Button>
+                  className={`w-full ${adminLoggedIn ? '' : 'gradient-bg text-white'}`}
+                  variant={adminLoggedIn ? 'outline' : 'default'}
+                  onClick={handleAuthClick}
+                >
+                  {adminLoggedIn ? (
+                    <>
+                      <LogOut className="w-4 h-4 mr-2" />
+                      {language === 'en' ? 'Logout' : 'लॉगआउट'}
+                    </>
+                  ) : (
+                    language === 'en' ? 'Login' : 'लॉगिन'
+                  )}
+                </Button>
 
                 <Button
                   variant="outline"

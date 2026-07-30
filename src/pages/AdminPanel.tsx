@@ -11,6 +11,7 @@ import PageTransition from '../components/PageTransition';
 import { useEffect } from "react";
 import { useCourseStore } from '../store/CourseStore';
 import type { Course } from '../store/CourseStore';
+import { isAdminAuthed, setAdminAuthed, ADMIN_AUTH_EVENT } from '../lib/adminAuth';
 const ADMIN_PASSWORD = 'astrotulika2026';
 
 function AdminLogin({ onLogin }: { onLogin: () => void }) {
@@ -20,7 +21,7 @@ function AdminLogin({ onLogin }: { onLogin: () => void }) {
 const handleSubmit = async (e: React.FormEvent) => {
       e.preventDefault();
     if (password === ADMIN_PASSWORD) {
-      sessionStorage.setItem('admin-auth', 'true');
+      setAdminAuthed(true);
       onLogin();
     } else {
       setError(true);
@@ -216,7 +217,7 @@ function CourseForm({
   );
 }
 export default function AdminPanel() {
-  const [authed, setAuthed] = useState(sessionStorage.getItem('admin-auth') === 'true');
+  const [authed, setAuthed] = useState(isAdminAuthed());
   const [editingId, setEditingId] = useState<string | null>(null);
   const { courses, deleteCourse, fetchCourses } = useCourseStore();
 const [editingCourseId, setEditingCourseId] = useState<string | null>(null);
@@ -230,6 +231,13 @@ useEffect(() => {
   fetchVideos();
   fetchCourses();
 }, [fetchVideos, fetchCourses]);
+
+useEffect(() => {
+  const syncAuth = () => setAuthed(isAdminAuthed());
+  window.addEventListener(ADMIN_AUTH_EVENT, syncAuth);
+  return () => window.removeEventListener(ADMIN_AUTH_EVENT, syncAuth);
+}, []);
+
   if (!authed) return <AdminLogin onLogin={() => setAuthed(true)} />;
 
   const editingVideo = editingId ? videos.find((v) => v.id === editingId) : undefined;
@@ -253,7 +261,7 @@ useEffect(() => {
             variant="outline"
             size="sm"
             onClick={() => {
-              sessionStorage.removeItem('admin-auth');
+              setAdminAuthed(false);
               setAuthed(false);
             }}
           >
