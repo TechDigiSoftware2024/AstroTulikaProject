@@ -14,14 +14,14 @@ export interface Video {
 interface VideoStore {
   videos: Video[];
   fetchVideos: () => Promise<void>;
-  addVideo: (title: string, type: 'youtube' | 'instagram', url: string) => Promise<boolean>;
+  addVideo: (title: string, type: 'youtube' | 'instagram', url: string) => Promise<{ ok: boolean; message?: string }>;
   deleteVideo: (id: string) => Promise<void>;
-    editVideo: (
+  editVideo: (
     id: string,
     title: string,
     type: 'youtube' | 'instagram',
     url: string
-  ) => Promise<boolean>;
+  ) => Promise<{ ok: boolean; message?: string }>;
 }
 
 function extractYouTubeId(url: string): string {
@@ -52,8 +52,17 @@ export const useVideoStore = create<VideoStore>((set, get) => ({
 
   // ✅ ADD
   addVideo: async (title, type, url) => {
+    if (!import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_ANON_KEY) {
+      return {
+        ok: false,
+        message: 'Supabase env missing in build. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY then rebuild.',
+      };
+    }
+
     const videoId = type === 'youtube' ? extractYouTubeId(url) : '';
-    if (type === 'youtube' && !videoId) return false;
+    if (type === 'youtube' && !videoId) {
+      return { ok: false, message: 'Invalid YouTube URL' };
+    }
 
     const { error } = await supabase.from('videos').insert([
       {
@@ -64,24 +73,28 @@ export const useVideoStore = create<VideoStore>((set, get) => ({
       },
     ]);
 
-    if (!error) {
-      await get().fetchVideos();
-      return true;
+    if (error) {
+      console.error('Add video error:', error);
+      return { ok: false, message: error.message || 'Failed to save video (check Supabase RLS)' };
     }
-    return false;
+
+    await get().fetchVideos();
+    return { ok: true };
   },
 
   // ✅ DELETE
   deleteVideo: async (id) => {
-    await supabase.from('videos').delete().eq('id', id);
+    const { error } = await supabase.from('videos').delete().eq('id', id);
+    if (error) console.error('Delete video error:', error);
     await get().fetchVideos();
   },
 
-  // ✅ ADD THIS (IMPORTANT 🔥)
   editVideo: async (id, title, type, url) => {
     const videoId = type === 'youtube' ? extractYouTubeId(url) : '';
 
-    if (type === 'youtube' && !videoId) return false;
+    if (type === 'youtube' && !videoId) {
+      return { ok: false, message: 'Invalid YouTube URL' };
+    }
 
     const { error } = await supabase
       .from('videos')
@@ -93,11 +106,12 @@ export const useVideoStore = create<VideoStore>((set, get) => ({
       })
       .eq('id', id);
 
-    if (!error) {
-      await get().fetchVideos();
-      return true;
+    if (error) {
+      console.error('Edit video error:', error);
+      return { ok: false, message: error.message || 'Failed to update video (check Supabase RLS)' };
     }
 
-    return false;
+    await get().fetchVideos();
+    return { ok: true };
   },
 }));

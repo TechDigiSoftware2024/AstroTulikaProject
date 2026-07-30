@@ -6,11 +6,12 @@ import { FaYoutube, FaInstagram } from "react-icons/fa";
 import { Input } from '../components/ui/Input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/Select';
 import { useVideoStore, type Video as VideoType } from '../store/videoStore';
-import { toast } from '../hook/use-toast';
+import { toast } from 'sonner';
 import PageTransition from '../components/PageTransition';
 import { useEffect } from "react";
 import { useCourseStore } from '../store/CourseStore';
 import type { Course } from '../store/CourseStore';
+import { isAdminAuthed, setAdminAuthed, ADMIN_AUTH_EVENT } from '../lib/adminAuth';
 const ADMIN_PASSWORD = 'astrotulika2026';
 
 function AdminLogin({ onLogin }: { onLogin: () => void }) {
@@ -20,7 +21,7 @@ function AdminLogin({ onLogin }: { onLogin: () => void }) {
 const handleSubmit = async (e: React.FormEvent) => {
       e.preventDefault();
     if (password === ADMIN_PASSWORD) {
-      sessionStorage.setItem('admin-auth', 'true');
+      setAdminAuthed(true);
       onLogin();
     } else {
       setError(true);
@@ -64,37 +65,51 @@ function VideoForm({ editingVideo, onDone }: { editingVideo?: VideoType; onDone:
   const [title, setTitle] = useState(editingVideo?.title ?? '');
   const [type, setType] = useState<'youtube' | 'instagram'>(editingVideo?.type ?? 'youtube');
   const [url, setUrl] = useState(editingVideo?.url ?? '');
-const { addVideo, editVideo, videos } = useVideoStore();
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState('');
+  const { addVideo, editVideo, videos } = useVideoStore();
 
- const handleSubmit = async (e: React.FormEvent) => {
-  e.preventDefault();
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError('');
 
-  if (!title.trim() || !url.trim()) {
-    toast({ title: 'Please fill all fields', variant: 'destructive' });
-    return;
-  }
-
-  // ✅ LIMIT CHECK (only for adding new video)
-  if (!editingVideo && videos.length >= 6) {
-    toast({ title: 'Maximum 6 videos allowed', variant: 'destructive' });
-    return;
-  }
-
-  const success = editingVideo
-    ? await editVideo(editingVideo.id, title, type, url)
-    : await addVideo(title, type, url);
-
-  if (success) {
-    toast({ title: editingVideo ? 'Video updated!' : 'Video added!' });
-    onDone();
-    if (!editingVideo) {
-      setTitle('');
-      setUrl('');
+    if (!title.trim() || !url.trim()) {
+      const msg = 'Please fill all fields';
+      setFormError(msg);
+      toast.error(msg);
+      return;
     }
-  } else {
-    toast({ title: 'Invalid YouTube URL', variant: 'destructive' });
-  }
-};
+
+    if (!editingVideo && videos.length >= 6) {
+      const msg = 'Maximum 6 videos allowed';
+      setFormError(msg);
+      toast.error(msg);
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const result = editingVideo
+        ? await editVideo(editingVideo.id, title, type, url)
+        : await addVideo(title, type, url);
+
+      if (result.ok) {
+        toast.success(editingVideo ? 'Video updated!' : 'Video added!');
+        onDone();
+        if (!editingVideo) {
+          setTitle('');
+          setUrl('');
+        }
+      } else {
+        const msg = result.message || 'Could not save video';
+        setFormError(msg);
+        toast.error(msg);
+        alert(msg);
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <form onSubmit={handleSubmit} className="p-6 rounded-xl border border-primary/15 bg-card space-y-4">
@@ -111,9 +126,12 @@ const { addVideo, editVideo, videos } = useVideoStore();
         </SelectContent>
       </Select>
       <Input placeholder={type === 'youtube' ? 'YouTube URL (e.g. https://youtube.com/watch?v=...)' : 'Instagram Post/Reel URL'} value={url} onChange={(e) => setUrl(e.target.value)} />
+      {formError && (
+        <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-md px-3 py-2">{formError}</p>
+      )}
       <div className="flex gap-2">
-        <Button type="submit"  disabled={!editingVideo && videos.length >= 6} className="gradient-bg  text-white ">
-          {editingVideo ? 'Update' : 'Add Video'}
+        <Button type="submit" disabled={saving || (!editingVideo && videos.length >= 6)} className="gradient-bg  text-white ">
+          {saving ? 'Saving...' : editingVideo ? 'Update' : 'Add Video'}
         </Button>
         {editingVideo && <Button type="button" variant="outline" onClick={onDone}>Cancel</Button>}
       </div>
@@ -139,7 +157,7 @@ function CourseForm({
     e.preventDefault();
 
     if (!title || !price) {
-      toast({ title: 'Fill all fields', variant: 'destructive' });
+      toast.error('Fill all fields');
       return;
     }
 
@@ -163,10 +181,10 @@ function CourseForm({
       : await addCourse(payload);
 
     if (success) {
-      toast({
-        title: editingCourse ? 'Course updated!' : 'Course added!',
-      });
+      toast.success(editingCourse ? 'Course updated!' : 'Course added!');
       onDone();
+    } else {
+      toast.error('Could not save course — check Supabase RLS / table columns');
     }
   };
 
@@ -199,7 +217,7 @@ function CourseForm({
   );
 }
 export default function AdminPanel() {
-  const [authed, setAuthed] = useState(sessionStorage.getItem('admin-auth') === 'true');
+  const [authed, setAuthed] = useState(isAdminAuthed());
   const [editingId, setEditingId] = useState<string | null>(null);
   const { courses, deleteCourse, fetchCourses } = useCourseStore();
 const [editingCourseId, setEditingCourseId] = useState<string | null>(null);
@@ -213,6 +231,13 @@ useEffect(() => {
   fetchVideos();
   fetchCourses();
 }, [fetchVideos, fetchCourses]);
+
+useEffect(() => {
+  const syncAuth = () => setAuthed(isAdminAuthed());
+  window.addEventListener(ADMIN_AUTH_EVENT, syncAuth);
+  return () => window.removeEventListener(ADMIN_AUTH_EVENT, syncAuth);
+}, []);
+
   if (!authed) return <AdminLogin onLogin={() => setAuthed(true)} />;
 
   const editingVideo = editingId ? videos.find((v) => v.id === editingId) : undefined;
@@ -236,7 +261,7 @@ useEffect(() => {
             variant="outline"
             size="sm"
             onClick={() => {
-              sessionStorage.removeItem('admin-auth');
+              setAdminAuthed(false);
               setAuthed(false);
             }}
           >
@@ -305,7 +330,7 @@ useEffect(() => {
                         variant="ghost"
                         onClick={() => {
                           deleteVideo(video.id);
-                          toast({ title: 'Video deleted' });
+                          toast.success('Video deleted');
                         }}
                       >
                         <Trash2 className="w-4 h-4 text-destructive" />
@@ -353,7 +378,7 @@ useEffect(() => {
                     variant="ghost"
                     onClick={() => {
                       deleteCourse(course.id);
-                      toast({ title: 'Course deleted' });
+                      toast.success('Course deleted');
                     }}
                   >
                     <Trash2 className="w-4 h-4 text-destructive" />
