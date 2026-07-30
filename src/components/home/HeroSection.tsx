@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 
 import { motion } from 'framer-motion';
 import { ArrowRight, Sparkles } from 'lucide-react';
@@ -12,7 +12,6 @@ type Particle = {
   delay: number;
 };
 export default function HeroSection() {
-  const navigate = useNavigate();
   const { language } = useStore();
 
   const particles: Particle[] = (() => {
@@ -92,13 +91,17 @@ export default function HeroSection() {
               initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }}
               className="flex flex-wrap justify-center lg:justify-start gap-4"
             >
-              <Button size="lg" className="gradient-bg  text-primary-foreground text-white px-8 glow-gold group" onClick={() => navigate('/courses')}>
-                <Sparkles className="w-5 h-5 mr-2" />
-                {language === 'en' ? 'Explore Courses' : 'कोर्स देखें'}
-                <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
+              <Button asChild size="lg" className="gradient-bg  text-primary-foreground text-white px-8 glow-gold group">
+                <Link to="/courses">
+                  <Sparkles className="w-5 h-5 mr-2" />
+                  {language === 'en' ? 'Explore Courses' : 'कोर्स देखें'}
+                  <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
+                </Link>
               </Button>
-              <Button size="lg" variant="outline" className="text-base px-8 border-primary/30" onClick={() => navigate('/consultations')}>
-                {language === 'en' ? 'Book Consultation' : 'परामर्श बुक करें'}
+              <Button asChild size="lg" variant="outline" className="text-base px-8 border-primary/30">
+                <Link to="/consultations">
+                  {language === 'en' ? 'Book Consultation' : 'परामर्श बुक करें'}
+                </Link>
               </Button>
             </motion.div>
 
@@ -123,8 +126,8 @@ export default function HeroSection() {
             className="flex justify-center"
           >
             <div className="relative">
-              <div className="absolute -inset-4 rounded-3xl border border-primary/15 animate-spin-slow" style={{ animationDuration: '40s' }} />
-              <div className="absolute -inset-8 rounded-3xl border border-primary/8 animate-spin-slow" style={{ animationDuration: '60s', animationDirection: 'reverse' }} />
+              <div className="absolute -inset-4 rounded-3xl border border-primary/15 animate-spin-slow pointer-events-none" style={{ animationDuration: '40s' }} />
+              <div className="absolute -inset-8 rounded-3xl border border-primary/8 animate-spin-slow pointer-events-none" style={{ animationDuration: '60s', animationDirection: 'reverse' }} />
               <div className="relative w-72 md:w-80 lg:w-88  rounded-3xl overflow-hidden border-2 border-primary/20 shadow-2xl glow-gold">
                 <img src={tulikaPhoto} alt="Tulika Devi — Numerologist, Astrologer & Healer" className="w-full h-auto object-cover" />
                 <div className="absolute bottom-0 left-0 right-0 bg-linear-to-t from-foreground/80 via-foreground/40 to-transparent p-6">
@@ -133,14 +136,14 @@ export default function HeroSection() {
               </div>
 
               <motion.div
-                className="absolute -top-3 -right-3 bg-card rounded-2xl px-4 py-2.5 shadow-xl border border-primary/20"
+                className="absolute -top-3 -right-3 bg-card rounded-2xl px-4 py-2.5 shadow-xl border border-primary/20 pointer-events-none"
                 animate={{ y: [0, -8, 0] }}
                 transition={{ duration: 3, repeat: Infinity }}
               >
                 <span className="text-sm font-semibold">🔢 Numerology</span>
               </motion.div>
               <motion.div
-                className="absolute -bottom-3 -left-3 bg-card rounded-2xl px-4 py-2.5 shadow-xl border border-primary/20"
+                className="absolute -bottom-3 -left-3 bg-card rounded-2xl px-4 py-2.5 shadow-xl border border-primary/20 pointer-events-none"
                 animate={{ y: [0, 8, 0] }}
                 transition={{ duration: 3.5, repeat: Infinity }}
               >
