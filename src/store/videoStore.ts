@@ -52,6 +52,13 @@ export const useVideoStore = create<VideoStore>((set, get) => ({
 
   // ✅ ADD
   addVideo: async (title, type, url) => {
+    if (!import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_ANON_KEY) {
+      return {
+        ok: false,
+        message: 'Supabase env missing in build. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY then rebuild.',
+      };
+    }
+
     const videoId = type === 'youtube' ? extractYouTubeId(url) : '';
     if (type === 'youtube' && !videoId) {
       return { ok: false, message: 'Invalid YouTube URL' };
